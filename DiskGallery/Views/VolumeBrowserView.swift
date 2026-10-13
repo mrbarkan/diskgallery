@@ -7,18 +7,26 @@ struct VolumeBrowserView: View {
     @State private var rootEntry: Entry?
     @State private var nav = BrowserNav()
 
-    @ViewBuilder private var browser: some View {
+    var body: some View {
         Group {
             if let snapshotId = summary.latestSnapshotId {
                 if let root = rootEntry {
+                    // Each level carries the header itself: a pushed destination replaces
+                    // the whole column, so chrome above the stack would vanish on drill-in.
                     NavigationStack(path: $nav.path) {
                         FolderView(snapshotId: snapshotId, folder: root, nav: nav)
+                            .safeAreaInset(edge: .top, spacing: 0) { chrome }
                             .navigationDestination(for: Entry.self) { child in
                                 FolderView(snapshotId: snapshotId, folder: child, nav: nav)
+                                    .safeAreaInset(edge: .top, spacing: 0) { chrome }
                             }
                     }
                 } else {
-                    ProgressView().task(id: snapshotId) {
+                    VStack(spacing: 0) {
+                        chrome
+                        ProgressView().frame(maxHeight: .infinity)
+                    }
+                    .task(id: snapshotId) {
                         rootEntry = try? await env.catalog.library.rootEntry(snapshotId: snapshotId)
                     }
                 }
@@ -28,20 +36,53 @@ struct VolumeBrowserView: View {
                                        description: Text("Connect this drive and scan it to browse its contents."))
             }
         }
+        .onAppear { env.selectedVolumeKey = summary.uuid ?? summary.name }
     }
 
-    var body: some View {
+    /// Drive header, incomplete-scan banner, and (once drilled in) the breadcrumb.
+    private var chrome: some View {
         VStack(spacing: 0) {
-            if summary.latestSnapshotId != nil {
-                DriveHeaderBar(summary: summary)
-                Divider()
-            }
+            DriveHeaderBar(summary: summary)
+            Divider()
             if summary.latestSnapshotComplete == false {
                 IncompleteBanner(summary: summary)
             }
-            browser
+            if !nav.path.isEmpty {
+                BrowserBreadcrumb(driveName: summary.name, nav: nav)
+                Divider()
+            }
         }
-        .onAppear { env.selectedVolumeKey = summary.uuid ?? summary.name }
+        .background(.background)
+    }
+}
+
+/// Where you are once drilled in: the drive, then each opened folder. Clicking a crumb
+/// pops back to it. Matches the Gallery's breadcrumb.
+struct BrowserBreadcrumb: View {
+    let driveName: String
+    let nav: BrowserNav
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 4) {
+                Image(systemName: "externaldrive").font(.system(size: 10)).foregroundStyle(.secondary)
+                crumb(driveName, depth: 0)
+                ForEach(Array(nav.path.enumerated()), id: \.offset) { i, entry in
+                    Image(systemName: "chevron.right").font(.system(size: 8)).foregroundStyle(.tertiary)
+                    crumb(entry.name, depth: i + 1)
+                }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+        }
+    }
+
+    private func crumb(_ label: String, depth: Int) -> some View {
+        let isLast = depth == nav.path.count
+        return Button(label) { nav.path = Array(nav.path.prefix(depth)) }
+            .buttonStyle(.plain)
+            .font(.caption.weight(isLast ? .semibold : .regular))
+            .foregroundStyle(isLast ? .primary : .secondary)
+            .disabled(isLast)
     }
 }
 
@@ -111,8 +152,8 @@ struct IncompleteBanner: View {
     }
 }
 
-/// One level of the tree. Single-click selects (multi-select with ⌘/⇧); double-click
-/// (or Return) opens a folder via the List's primary action. Tagging shortcuts come
+/// One level of the tree. Single-click selects (multi-select with ⌘/⇧); a folder's
+/// chevron, double-click, or Return opens it. Tagging shortcuts come
 /// from a window-level key monitor; right-click also tags.
 struct FolderView: View {
     @Environment(AppEnvironment.self) private var env
@@ -121,16 +162,20 @@ struct FolderView: View {
     let nav: BrowserNav
 
     @State private var children: [Entry] = []
+    @State private var loaded = false
     @State private var annotations: [String: Annotation] = [:]
     @State private var selection: Set<Int64> = []
 
     var body: some View {
         List(selection: $selection) {
             ForEach(children) { entry in
-                EntryRow(entry: entry, annotation: annotations[entry.relPath])
+                EntryRow(entry: entry, annotation: annotations[entry.relPath],
+                         onOpen: entry.isDir ? { nav.open(entry) } : nil)
                     .tag(entry.id)
             }
-            if children.isEmpty {
+            if !loaded {
+                ProgressView().controlSize(.small).frame(maxWidth: .infinity)
+            } else if children.isEmpty {
                 Text("Empty folder").foregroundStyle(.secondary)
             }
         }
@@ -225,6 +270,7 @@ struct FolderView: View {
             annotations = (try? await env.catalog.annotations.annotations(
                 volumeKey: key, relPaths: children.map(\.relPath))) ?? [:]
         }
+        loaded = true
     }
 }
 
@@ -232,6 +278,9 @@ struct EntryRow: View {
     @Environment(AppEnvironment.self) private var env
     let entry: Entry
     let annotation: Annotation?
+    /// Folders get a trailing chevron that opens them on a single click (double-click
+    /// and Return still work).
+    var onOpen: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 8) {
@@ -250,6 +299,19 @@ struct EntryRow: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
+            if let onOpen {
+                Button(action: onOpen) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 16, height: 16)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Open “\(entry.name)”")
+            } else {
+                Color.clear.frame(width: 16, height: 16)   // keeps sizes aligned with folder rows
+            }
         }
     }
 }
