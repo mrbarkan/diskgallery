@@ -21,6 +21,9 @@ enum AppInfo {
     static let agencyName = "Smash"
     static let agencyURL = URL(string: "https://smash.mrbarkan.com")!
 
+    /// Donations — the developer's GitHub Sponsors page. Live independently of the site.
+    static let sponsorURL = URL(string: "https://github.com/sponsors/mrbarkan")!
+
     static var shortVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }

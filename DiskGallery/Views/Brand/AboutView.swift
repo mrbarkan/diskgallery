@@ -51,6 +51,10 @@ struct AboutView: View {
                 .padding(.top, 22)
             }
 
+            button("♥ Sponsor on GitHub") { open(AppInfo.sponsorURL.absoluteString) }
+                .help("Support DiskGallery’s development on GitHub Sponsors")
+                .padding(.top, AppInfo.websiteIsLive ? 10 : 22)
+
             Button { open(AppInfo.agencyURL.absoluteString) } label: {
                 Text("Crafted by ").foregroundStyle(ink4)
                     + Text(AppInfo.agencyName).foregroundStyle(ink2).underline()
