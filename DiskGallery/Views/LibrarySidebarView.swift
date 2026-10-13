@@ -66,6 +66,7 @@ struct LibrarySidebarView: View {
                 }
             }
         }
+        .listItemTint(accent)   // sidebar icons follow the app accent, not the system blue
         .navigationTitle("DiskGallery")
         .sheet(item: $previewsVolume) { ScanCacheView(summary: $0) }
         .toolbar {
@@ -288,18 +289,16 @@ struct DriveRow: View {
                 .help(connected ? "Connected" : "Disconnected")
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
-                    Text(summary.name).lineLimit(1)
+                    Text(summary.name).lineLimit(1).layoutPriority(1)
                     if summary.latestSnapshotComplete == false {
                         Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
                             .help("Scan incomplete — right-click to resume")
                     }
+                    Spacer(minLength: 4)
+                    hardwareBadge
                 }
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                hardwareBadge
-                if summary.latestSnapshotComplete != false, summary.scannedAt != nil {
-                    Text("scanned \(Format.relativeDate(summary.scannedAt))")
-                        .font(.caption2).foregroundStyle(.secondary)
-                }
+                    .help(summary.scannedAt.map { "Last scanned \(Format.date($0))" } ?? "")
                 if summary.latestSnapshotComplete != false, summary.totalCapacity != nil {
                     CapacityBar(total: summary.totalCapacity, free: summary.freeCapacity, height: 4)
                         .frame(maxWidth: 190)
@@ -314,7 +313,8 @@ struct DriveRow: View {
             return "Incomplete — resume to finish"
         }
         if let total = summary.totalLogical, let files = summary.fileCount {
-            return "\(Format.bytes(total)) · \(Format.count(files)) files"
+            let when = summary.scannedAt.map { " · " + Format.shortRelativeDate($0) } ?? ""
+            return "\(Format.bytes(total)) · \(Format.count(files)) files\(when)"
         }
         return "Not scanned"
     }
@@ -324,7 +324,6 @@ struct DriveRow: View {
             HStack(spacing: 4) {
                 badgePill(icon: hw.busIcon, text: hw.busShort)
                 if let speed = hw.speedText { badgePill(text: speed) }
-                if let medium = hw.mediumText { badgePill(text: medium) }
             }
             .help(hw.badgeText)
         }

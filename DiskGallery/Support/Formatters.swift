@@ -31,6 +31,13 @@ enum Format {
     }
 
     /// "3 days ago" — for a quick "last scanned" glance.
+    /// "12 min. ago" — for tight rows like the sidebar.
+    static func shortRelativeDate(_ value: Date) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .short
+        return formatter.localizedString(for: value, relativeTo: Date())
+    }
+
     static func relativeDate(_ value: Date?) -> String {
         guard let value else { return "never" }
         let formatter = RelativeDateTimeFormatter()
