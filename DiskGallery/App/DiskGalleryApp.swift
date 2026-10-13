@@ -170,13 +170,13 @@ struct ContentView: View {
                 .navigationSplitViewColumnWidth(min: 290, ideal: 300)   // fits Scan, New Group, Library + sidebar toggle
         } content: {
             ContentColumn()
-                .navigationSplitViewColumnWidth(min: 360, ideal: 480)
+                .navigationSplitViewColumnWidth(min: 360, ideal: 560)
         } detail: {
             // The main toolbar lives on the detail column: attached to the whole split
             // view, macOS crams it into the content column's toolbar section, where it
             // spills across the content/detail divider.
             detailColumn
-                .navigationSplitViewColumnWidth(min: 280, ideal: 320)
+                .navigationSplitViewColumnWidth(min: 280, ideal: 340, max: 460)   // a metadata form; extra width goes to the list
                 .toolbar(id: "dg.main") { MainToolbar(env: env) }
         }
         .overlay(alignment: .top) {

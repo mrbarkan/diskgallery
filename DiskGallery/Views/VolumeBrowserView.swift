@@ -99,7 +99,7 @@ struct DriveHeaderBar: View {
                     DriveStatusDot(connected: connected)
                     Text(summary.name).font(.headline)
                 }
-                Text(infoLine).font(.caption).foregroundStyle(.secondary)
+                Text(infoLine).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     .help(summary.scannedAt.map { "Last scanned \(Format.date($0))" } ?? "")
                 if let hw = summary.hardware.map(DriveHardwareDisplay.init) {
                     HStack(spacing: 5) {
@@ -111,10 +111,11 @@ struct DriveHeaderBar: View {
                     .help("Detected \(Format.relativeDate(hw.hardware.capturedAt))")
                 }
             }
-            Spacer()
+            .layoutPriority(1)   // the text keeps its room; the gauge gives way
+            Spacer(minLength: 0)
             if summary.totalCapacity != nil {
                 CapacityBar(total: summary.totalCapacity, free: summary.freeCapacity)
-                    .frame(width: 200)
+                    .frame(minWidth: 90, maxWidth: 200)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
