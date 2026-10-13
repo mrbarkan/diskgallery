@@ -106,6 +106,7 @@ struct GalleryView: View {
             }
         }
         .navigationTitle("Gallery")
+        .toolbar { GalleryToolbarItems(env: env) }
         .task(id: "\(env.dataVersion)-\(filter.rawValue)-\(env.viewPrefs.hideHidden)-\(env.galleryFolderScope?.volumeId ?? -1)-\(env.galleryFolderScope?.relPath ?? "")") { await load() }
     }
 

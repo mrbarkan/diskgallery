@@ -191,7 +191,9 @@ struct FolderView: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Text(headerSummary).font(.callout).foregroundStyle(.secondary)
+                    .padding(.horizontal, 10).fixedSize()   // breathing room inside the toolbar capsule
             }
+            DriveToolbarItems(env: env)
         }
         .task(id: folder.id) { await load() }
         .onChange(of: env.dataVersion) { _, _ in Task { await load() } }

@@ -120,6 +120,7 @@ struct Keycap: View {
     var body: some View {
         Text(label.uppercased())
             .font(.system(size: 10, weight: .medium, design: .rounded))
+            .lineLimit(1).fixedSize()   // "⌥3" must not wrap in a narrow panel
             .foregroundStyle(.secondary)
             .frame(minWidth: 17, minHeight: 17)
             .padding(.horizontal, 3)

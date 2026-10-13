@@ -25,25 +25,31 @@ struct LibrarySidebarView: View {
                 Label("All Drives", systemImage: "square.stack.3d.up.fill")
                     .badge(env.coverageSummary.atRiskCount > 0 ? Text("\(env.coverageSummary.atRiskCount) at risk") : nil)
                     .tag(SidebarItem.allDrives)
+                    .listItemTint(accent)   // icon follows the app accent, not system blue
             }
 
             Section {
                 Label("Gallery", systemImage: "square.grid.3x3.fill")
                     .tag(SidebarItem.gallery)
+                    .listItemTint(accent)   // icon follows the app accent, not system blue
                 Label("Duplicates", systemImage: "doc.on.doc")
                     .badge(env.totalReclaimable > 0 ? Text(Format.bytes(env.totalReclaimable)) : nil)
                     .tag(SidebarItem.duplicates)
+                    .listItemTint(accent)   // icon follows the app accent, not system blue
                 Label("Search", systemImage: "magnifyingglass")
                     .tag(SidebarItem.search)
+                    .listItemTint(accent)   // icon follows the app accent, not system blue
                 Label("Tagged", systemImage: "tag")
                     .badge(plannedItemCount)
                     .tag(SidebarItem.taggedAll)
+                    .listItemTint(accent)   // icon follows the app accent, not system blue
             } header: { sectionHeader("Library") }
 
             Section {
                 Label("Organize", systemImage: "wand.and.stars")
                     .badge(organizeItemCount)
                     .tag(SidebarItem.organize)
+                    .listItemTint(accent)   // icon follows the app accent, not system blue
             } header: { sectionHeader("Plan") }
 
             if env.volumeSummaries.isEmpty && env.driveGroups.isEmpty {
@@ -66,7 +72,6 @@ struct LibrarySidebarView: View {
                 }
             }
         }
-        .listItemTint(accent)   // sidebar icons follow the app accent, not the system blue
         .navigationTitle("DiskGallery")
         .sheet(item: $previewsVolume) { ScanCacheView(summary: $0) }
         .toolbar {
