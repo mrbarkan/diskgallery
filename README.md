@@ -11,6 +11,8 @@ drives (enforced by `MutationGuardTests`). The *only* thing DiskGallery writes t
 drive is the **Finder tags you explicitly apply**; everything else lives in its own
 local catalog database.
 
+> **Open beta.** DiskGallery is in open beta, so expect rough edges, and please report what you find in [Issues](https://github.com/mrbarkan/diskgallery/issues). It may or may not get paid Pro features later; nothing is decided yet.
+
 ## Features
 
 - **Library of drives** — each identified by volume UUID, with live connected /
