@@ -228,8 +228,12 @@ final class AppEnvironment {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
-            // Let modifier chords (⌘C, etc.) pass through untouched.
-            if !event.modifierFlags.intersection([.command, .control, .option]).isEmpty { return event }
+            // Let other modifier chords (⌘C, etc.) pass through untouched. Tagging needs
+            // exactly ⌥ when `requireOption` is on, otherwise a bare key.
+            let mods = event.modifierFlags.intersection([.command, .control, .option])
+            let requireOption = MainActor.assumeIsolated { self.shortcuts.requireOption }
+            guard mods == (requireOption ? [.option] : []) else { return event }
+            // Ignores ⌥ too, so ⌥Q still reads as "q".
             guard let characters = event.charactersIgnoringModifiers else { return event }
             // Extract only Sendable data before hopping to the main actor.
             let consumed = MainActor.assumeIsolated {

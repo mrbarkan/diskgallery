@@ -119,7 +119,7 @@ struct TagControls: View {
                     ForEach([Tag.none] + Tag.actionTags) { tag in
                         DecisionButton(tag: tag,
                                        active: current?.tag == tag,
-                                       key: ShortcutAction.forDecision(tag).map { env.shortcuts.key(for: $0) }) {
+                                       key: ShortcutAction.forDecision(tag).map { env.shortcuts.displayKey(for: $0) }) {
                             Task { await env.applyDecision(tag, to: targets) }
                         }
                     }
@@ -134,7 +134,7 @@ struct TagControls: View {
                     }
                     ForEach(Array(FinderColor.keyOrder.enumerated()), id: \.offset) { index, color in
                         ColorSwatch(color: color, active: current?.color == color,
-                                    key: env.shortcuts.key(for: ShortcutAction.colorActions[index]),
+                                    key: env.shortcuts.displayKey(for: ShortcutAction.colorActions[index]),
                                     activeRing: accentRing) {
                             Task { await env.applyColor(color, to: targets) }
                         }

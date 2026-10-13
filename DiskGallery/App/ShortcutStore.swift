@@ -77,13 +77,26 @@ final class ShortcutStore {
     private let prefix = "shortcut."
     private(set) var bindings: [ShortcutAction: String] = [:]
 
+    /// When on (the default), tagging shortcuts need ⌥ Option held — tags are written
+    /// to the files as Finder tags, so a stray bare keystroke shouldn't change them.
+    var requireOption: Bool {
+        didSet { defaults.set(requireOption, forKey: requireOptionKey) }
+    }
+    private let requireOptionKey = "shortcut.requireOption"
+
     init() {
+        requireOption = defaults.object(forKey: requireOptionKey) as? Bool ?? true
         for action in ShortcutAction.allCases {
             bindings[action] = defaults.string(forKey: prefix + action.rawValue) ?? action.defaultKey
         }
     }
 
     func key(for action: ShortcutAction) -> String { bindings[action] ?? action.defaultKey }
+
+    /// The key as shown in hints, with ⌥ when Option is required.
+    func displayKey(for action: ShortcutAction) -> String {
+        (requireOption ? "⌥" : "") + key(for: action)
+    }
 
     func setKey(_ key: String, for action: ShortcutAction) {
         let normalized = String(key.prefix(1)).lowercased()

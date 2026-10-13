@@ -192,7 +192,14 @@ struct ShortcutSettings: View {
     @Environment(AppEnvironment.self) private var env
 
     var body: some View {
+        @Bindable var shortcuts = env.shortcuts
         Form {
+            Section {
+                Toggle("Require ⌥ Option", isOn: $shortcuts.requireOption)
+            } footer: {
+                Text("Tags are written to your files as Finder tags. Holding ⌥ keeps a stray keystroke from changing them.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section {
                 ForEach(ShortcutAction.decisionActions) { ShortcutRow(action: $0) }
             } header: {
