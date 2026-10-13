@@ -83,8 +83,14 @@ struct LibrarySidebarView: View {
             }
             ToolbarItem(placement: .automatic) {
                 Menu {
-                    Button("Export Library…") { env.exportLibrary() }
-                    Button("Import Library…") { env.importLibrary() }
+                    Button("Export Library…") {
+                        if env.license.isUnlocked(.exportImport) { env.exportLibrary() }
+                        else { env.requestUpgrade(.exportImport) }
+                    }
+                    Button("Import Library…") {
+                        if env.license.isUnlocked(.exportImport) { env.importLibrary() }
+                        else { env.requestUpgrade(.exportImport) }
+                    }
                 } label: {
                     Label("Library", systemImage: "ellipsis.circle")
                 }
