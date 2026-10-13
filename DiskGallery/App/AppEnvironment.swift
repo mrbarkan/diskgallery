@@ -146,7 +146,15 @@ final class AppEnvironment {
     var selectedUnifiedNode: UnifiedNode?
 
     var selection: SidebarItem? {
-        didSet { if let selection { viewPrefs.lastSelection = selection.token } }
+        didSet {
+            if let selection { viewPrefs.lastSelection = selection.token }
+            // A new view starts with nothing inspected; otherwise the detail column keeps
+            // showing whatever was selected in the previous view.
+            if selection != oldValue {
+                selectedEntries = []
+                selectedGalleryItems = []
+            }
+        }
     }
     var selectedEntries: [Entry] = []
     var selectedVolumeKey: String?

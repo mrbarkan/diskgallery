@@ -47,7 +47,9 @@ struct EntryInspector: View {
             }
             Section("Tags") {
                 TagControls(targets: [entry], current: annotation)
-                FinderSyncNote()
+                if let annotation, annotation.tag != .none || annotation.color != .none {
+                    FinderSyncNote()   // only once there's something to write
+                }
                 if entry.isDir, annotation?.tag == .review {
                     Button {
                         env.detailScan(folder: entry)
@@ -64,6 +66,7 @@ struct EntryInspector: View {
                 TextField("Note", text: $note, axis: .vertical)
                     .lineLimit(3, reservesSpace: true)
                 Button("Save Note") { Task { await env.applyNote(note, to: entry) } }
+                    .buttonStyle(.borderedProminent)
             }
         }
         .formStyle(.grouped)

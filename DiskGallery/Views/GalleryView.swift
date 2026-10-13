@@ -62,7 +62,9 @@ struct GalleryView: View {
             controlBar
             Divider()
             ScrollView {
-                if loaded && entries.isEmpty && folders.isEmpty {
+                if !loaded {
+                    ProgressView().padding(.top, 80)
+                } else if entries.isEmpty && folders.isEmpty {
                     ContentUnavailableView("No media yet", systemImage: "photo.on.rectangle.angled",
                         description: Text("Scan a drive and generate previews to see your photos here."))
                         .padding(.top, 80)
@@ -210,8 +212,10 @@ struct GalleryView: View {
                 Text("All drives").font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            Text("\(cachedCount) of \(entries.count) cached")
-                .font(.caption).foregroundStyle(.secondary).fixedSize()
+            if loaded {
+                Text("\(cachedCount) of \(entries.count) cached")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize()
+            }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
     }
