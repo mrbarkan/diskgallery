@@ -12,7 +12,13 @@ struct AllDrivesView: View {
             .navigationTitle("All Drives")
             .toolbar {
                 ToolbarItem(placement: .automatic) {
-                    Toggle("At-risk only", isOn: $atRiskOnly).toggleStyle(.switch)
+                    // The toolbar hides a Toggle's own label, so draw it alongside.
+                    HStack(spacing: 6) {
+                        Text("At-risk only").foregroundStyle(.secondary)
+                        Toggle("At-risk only", isOn: $atRiskOnly)
+                            .toggleStyle(.switch).controlSize(.small).labelsHidden()
+                    }
+                    .help("Show only items that exist on a single drive")
                 }
             }
     }

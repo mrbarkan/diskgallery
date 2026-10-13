@@ -167,15 +167,18 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             LibrarySidebarView()
-                .navigationSplitViewColumnWidth(min: 220, ideal: 250)
+                .navigationSplitViewColumnWidth(min: 290, ideal: 300)   // fits Scan, New Group, Library + sidebar toggle
         } content: {
             ContentColumn()
                 .navigationSplitViewColumnWidth(min: 360, ideal: 480)
         } detail: {
+            // The main toolbar lives on the detail column: attached to the whole split
+            // view, macOS crams it into the content column's toolbar section, where it
+            // spills across the content/detail divider.
             detailColumn
                 .navigationSplitViewColumnWidth(min: 280, ideal: 320)
+                .toolbar(id: "dg.main") { MainToolbar(env: env) }
         }
-        .toolbar(id: "dg.main") { MainToolbar(env: env) }
         .overlay(alignment: .top) {
             if let progress = env.thumbnailProgress {
                 PreviewProgressBanner(progress: progress) { env.cancelThumbnails() }
