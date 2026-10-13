@@ -137,6 +137,10 @@ is correct when a drive was scanned from its volume root (the normal case). Scan
 a sub-folder instead of the whole drive can make hash verification unable to locate
 files; browsing, duplicate detection, and tagging are unaffected.
 
+## Support
+
+DiskGallery is a side project, built on my own time to be useful, safe (cataloging is read-only by design) and good to look at. If it keeps your archives in order, you can support its development on [GitHub Sponsors](https://github.com/sponsors/mrbarkan).
+
 ## License
 
 Released under the [MIT License](LICENSE). © 2026 Mr. Barkan.
