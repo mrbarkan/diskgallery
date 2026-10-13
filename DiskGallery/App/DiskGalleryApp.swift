@@ -239,7 +239,12 @@ struct ContentColumn: View {
         switch env.selection {
         case .volume(let id):
             if let summary = env.volumeSummaries.first(where: { $0.id == id }) {
-                VolumeBrowserView(summary: summary).id(summary.id)
+                // Keyed on the snapshot too: the browser caches the root entry and a
+                // navigation path of entries, which belong to one snapshot. A re-scan
+                // must rebuild it, or old-snapshot folder ids get queried against the
+                // new snapshot and every folder looks empty.
+                VolumeBrowserView(summary: summary)
+                    .id([summary.id, summary.latestSnapshotId ?? 0])
             } else {
                 ContentUnavailableView("Drive not found", systemImage: "externaldrive")
             }
