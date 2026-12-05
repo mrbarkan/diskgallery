@@ -11,19 +11,15 @@ struct VolumeBrowserView: View {
         Group {
             if let snapshotId = summary.latestSnapshotId {
                 if let root = rootEntry {
-                    // Each level carries the header itself: a pushed destination replaces
-                    // the whole column, so chrome above the stack would vanish on drill-in.
                     NavigationStack(path: $nav.path) {
-                        FolderView(snapshotId: snapshotId, folder: root, nav: nav)
-                            .safeAreaInset(edge: .top, spacing: 0) { chrome }
+                        FolderView(volume: summary, snapshotId: snapshotId, folder: root, nav: nav)
                             .navigationDestination(for: Entry.self) { child in
-                                FolderView(snapshotId: snapshotId, folder: child, nav: nav)
-                                    .safeAreaInset(edge: .top, spacing: 0) { chrome }
+                                FolderView(volume: summary, snapshotId: snapshotId, folder: child, nav: nav)
                             }
                     }
                 } else {
                     VStack(spacing: 0) {
-                        chrome
+                        BrowserChrome(summary: summary, nav: nav, itemSummary: nil)
                         ProgressView().frame(maxHeight: .infinity)
                     }
                     .task(id: snapshotId) {
@@ -38,11 +34,19 @@ struct VolumeBrowserView: View {
         }
         .onAppear { env.selectedVolumeKey = summary.uuid ?? summary.name }
     }
+}
 
-    /// Drive header, incomplete-scan banner, and (once drilled in) the breadcrumb.
-    private var chrome: some View {
+/// Drive header, incomplete-scan banner, and (once drilled in) the breadcrumb. Built by
+/// each folder level, since it carries that level's item count.
+struct BrowserChrome: View {
+    let summary: VolumeSummary
+    let nav: BrowserNav
+    /// "14 items" / "3 selected" for the folder on screen; nil while the root loads.
+    let itemSummary: String?
+
+    var body: some View {
         VStack(spacing: 0) {
-            DriveHeaderBar(summary: summary)
+            DriveHeaderBar(summary: summary, itemSummary: itemSummary)
             Divider()
             if summary.latestSnapshotComplete == false {
                 IncompleteBanner(summary: summary)
@@ -90,6 +94,9 @@ struct BrowserBreadcrumb: View {
 struct DriveHeaderBar: View {
     @Environment(AppEnvironment.self) private var env
     let summary: VolumeSummary
+    /// Item count / selection count of the folder on screen. Lives here rather than in
+    /// the toolbar: a toolbar item whose width follows its text resizes mid-layout.
+    var itemSummary: String? = nil
 
     var body: some View {
         let connected = env.volumes.isConnected(key: summary.uuid ?? summary.name)
@@ -113,9 +120,16 @@ struct DriveHeaderBar: View {
             }
             .layoutPriority(1)   // the text keeps its room; the gauge gives way
             Spacer(minLength: 0)
-            if summary.totalCapacity != nil {
-                CapacityBar(total: summary.totalCapacity, free: summary.freeCapacity)
-                    .frame(minWidth: 90, maxWidth: 200)
+            VStack(alignment: .trailing, spacing: 4) {
+                if summary.totalCapacity != nil {
+                    CapacityBar(total: summary.totalCapacity, free: summary.freeCapacity)
+                        .frame(minWidth: 90, maxWidth: 200)
+                }
+                if let itemSummary {
+                    Text(itemSummary).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        .lineLimit(1).fixedSize()
+                        .help("In the folder shown below")
+                }
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
@@ -158,6 +172,7 @@ struct IncompleteBanner: View {
 /// from a window-level key monitor; right-click also tags.
 struct FolderView: View {
     @Environment(AppEnvironment.self) private var env
+    let volume: VolumeSummary
     let snapshotId: Int64
     let folder: Entry
     let nav: BrowserNav
@@ -187,14 +202,17 @@ struct FolderView: View {
                 nav.open(entry)
             }
         }
-        .navigationTitle(folder.name)
-        .toolbar {
-            ToolbarItem(placement: .navigation) {
-                Text(headerSummary).font(.callout).foregroundStyle(.secondary)
-                    .padding(.horizontal, 10).fixedSize()   // breathing room inside the toolbar capsule
-            }
-            DriveToolbarItems(env: env)
+        // Each level carries the header itself: a pushed destination replaces the whole
+        // column, so chrome above the stack would vanish on drill-in.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            BrowserChrome(summary: volume, nav: nav, itemSummary: headerSummary)
         }
+        .navigationTitle(folder.name)
+        // Declared per level: a pushed destination replaces the column's toolbar, so items
+        // declared outside the stack vanish on drill-in. Keep these fixed-size — a toolbar
+        // item whose width follows its content resizes inside the toolbar's own layout
+        // pass, which AppKit asserts on ("item's size has been changed during layout").
+        .toolbar { DriveToolbarItems(env: env) }
         .task(id: folder.id) { await load() }
         .onChange(of: env.dataVersion) { _, _ in Task { await load() } }
         .onChange(of: env.viewPrefs.hideHidden) { _, _ in Task { await load() } }
